@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jurnal Harian</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f5f5f7;
+            color: #1d1d1f;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+       .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 8px;
+            font-size: 32px;
+        }
+
+       .subtitle {
+            text-align: center;
+            color: #6e6e73;
+            margin-bottom: 30px;
+        }
+
+       .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d2d2d7;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: inherit;
+            margin-bottom: 12px;
+        }
+
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        button {
+            background: #007aff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        button:hover {
+            background: #0051d5;
+        }
+
+       .btn-danger {
+            background: #ff3b30;
+            padding: 8px 16px;
+            font-size: 14px;
+            width: auto;
+        }
+
+       .btn-danger:hover {
+            background: #d70015;
+        }
+
+       .entry {
+            border-left: 4px solid #007aff;
+            padding-left: 16px;
+            margin-bottom: 20px;
+        }
+
+       .entry-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 8px;
+        }
+
+       .entry-date {
+            font-weight: 600;
+            font-size: 14px;
+            color: #007aff;
+        }
+
+       .entry-mood {
+            font-size: 24px;
+        }
+
+       .entry-title {
+            font-weight: 600;
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+
+       .entry-content {
+            color: #515154;
+            white-space: pre-wrap;
+        }
+
+       .empty {
+            text-align: center;
+            color: #6e6e73;
+            padding: 40px 20px;
+        }
+
+       .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+       .stat {
+            text-align: center;
+            padding: 16px;
+            background: white;
+            border-radius: 12px;
+        }
+
+       .stat-number {
+            font-size: 28px;
+            font-weight: 700;
+            color: #007aff;
+        }
+
+       .stat-label {
+            font-size: 12px;
+            color: #6e6e73;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📓 Jurnal Harian</h1>
+        <p class="subtitle" id="todayDate"></p>
+
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-number" id="totalEntries">0</div>
+                <div class="stat-label">Total Entri</div>
+            </div>
+            <div class="stat">
+                <div class="stat-number" id="thisMonth">0</div>
+                <div class="stat-label">Bulan Ini</div>
+            </div>
+            <div class="stat">
+                <div class="stat-number" id="streak">0</div>
+                <div class="stat-label">Streak Hari</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom: 16px;">Tulis Jurnal Baru</h3>
+            <input type="date" id="entryDate">
+            <input type="text" id="entryTitle" placeholder="Judul hari ini...">
+            <select id="entryMood">
+                <option value="😊">😊 Senang</option>
+                <option value="😌">😌 Tenang</option>
+                <option value="😐">😐 Biasa</option>
+                <option value="😔">😔 Sedih</option>
+                <option value="😤">😤 Kesal</option>
+                <option value="🤩">🤩 Excited</option>
+                <option value="😴">😴 Capek</option>
+            </select>
+            <textarea id="entryContent" placeholder="Apa yang terjadi hari ini? Ceritain di sini..."></textarea>
+            <button onclick="saveEntry()">Simpan Jurnal</button>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom: 16px;">Riwayat Jurnal</h3>
+            <div id="entriesList"></div>
+        </div>
+    </div>
+
+    <script>
+        // Set tanggal hari ini
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('entryDate').value = today;
+        document.getElementById('todayDate').textContent = new Date().toLocaleDateString('id-ID', {
+            weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+        });
+
+        // Load entries dari localStorage
+        function loadEntries() {
+            const entries = JSON.parse(localStorage.getItem('jurnalEntries') || '[]');
+            return entries.sort((a, b) => new Date(b.date) - new Date(a.date));
+        }
+
+        // Save entry
+        function saveEntry() {
+            const date = document.getElementById('entryDate').value;
+            const title = document.getElementById('entryTitle').value;
+            const mood = document.getElementById('entryMood').value;
+            const content = document.getElementById('entryContent').value;
+
+            if (!title ||!content) {
+                alert('Judul dan isi jurnal harus diisi ya!');
+                return;
+            }
+
+            const entries = loadEntries();
+            entries.push({
+                id: Date.now(),
+                date: date,
+                title: title,
+                mood: mood,
+                content: content
+            });
+
+            localStorage.setItem('jurnalEntries', JSON.stringify(entries));
+
+            // Reset form
+            document.getElementById('entryTitle').value = '';
+            document.getElementById('entryContent').value = '';
+            document.getElementById('entryDate').value = today;
+
+            renderEntries();
+            updateStats();
+            alert('Jurnal berhasil disimpan! 🎉');
+        }
+
+        // Delete entry
+        function deleteEntry(id) {
+            if (!confirm('Yakin mau hapus jurnal ini?')) return;
+
+            let entries = loadEntries();
+            entries = entries.filter(e => e.id!== id);
+            localStorage.setItem('jurnalEntries', JSON.stringify(entries));
+
+            renderEntries();
+            updateStats();
+        }
+
+        // Render entries
+        function renderEntries() {
+            const entries = loadEntries();
+            const list = document.getElementById('entriesList');
+
+            if (entries.length === 0) {
+                list.innerHTML = '<div class="empty">Belum ada jurnal. Yuk tulis yang pertama! ✨</div>';
+                return;
+            }
+
+            list.innerHTML = entries.map(entry => `
+                <div class="entry">
+                    <div class="entry-header">
+                        <div>
+                            <div class="entry-date">${new Date(entry.date).toLocaleDateString('id-ID', {
+                                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+                            })}</div>
+                            <div class="entry-title">${entry.title}</div>
+                        </div>
+                        <div class="entry-mood">${entry.mood}</div>
+                    </div>
+                    <div class="entry-content">${entry.content}</div>
+                    <button class="btn-danger" onclick="deleteEntry(${entry.id})" style="margin-top: 12px;">Hapus</button>
+                </div>
+            `).join('');
+        }
+
+        // Update stats
+        function updateStats() {
+            const entries = loadEntries();
+            const now = new Date();
+            const thisMonth = entries.filter(e => {
+                const d = new Date(e.date);
+                return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+            }).length;
+
+            document.getElementById('totalEntries').textContent = entries.length;
+            document.getElementById('thisMonth').textContent = thisMonth;
+
+            // Hitung streak
+            let streak = 0;
+            let checkDate = new Date();
+            const entryDates = new Set(entries.map(e => e.date));
+
+            while (entryDates.has(checkDate.toISOString().split('T')[0])) {
+                streak++;
+                checkDate.setDate(checkDate.getDate() - 1);
+            }
+            document.getElementById('streak').textContent = streak;
+        }
+
+        // Init
+        renderEntries();
+        updateStats();
+    </script>
+</body>
+</html>
